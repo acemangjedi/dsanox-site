@@ -70,6 +70,16 @@ describe("hosting files", () => {
 		});
 	}
 
+	it("let the panel's Cloudflare Turnstile run on the forms", () => {
+		const csp = fromCloudflare(cloudflareHeaders(site), "/contactos/")[
+			"Content-Security-Policy"
+		];
+		expect(csp).toMatch(
+			/script-src [^;]*https:\/\/challenges\.cloudflare\.com/,
+		);
+		expect(csp).toMatch(/frame-src https:\/\/challenges\.cloudflare\.com/);
+	});
+
 	it("let only the panel frame the preview page", () => {
 		const cf = cloudflareHeaders(site);
 		expect(fromCloudflare(cf, "/")["Content-Security-Policy"]).toMatch(

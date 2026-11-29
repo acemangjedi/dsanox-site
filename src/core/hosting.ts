@@ -19,6 +19,9 @@ const ANALYTICS = {
 	],
 };
 
+// The panel's invisible robot check on the forms (Cloudflare Turnstile).
+const TURNSTILE = "https://challenges.cloudflare.com";
+
 function csp(site: SiteConfig, frameAncestors: string, img = ""): string {
 	const panel = new URL(site.panel.url).origin;
 	const a = site.analytics.ga || site.analytics.clarity;
@@ -26,7 +29,8 @@ function csp(site: SiteConfig, frameAncestors: string, img = ""): string {
 		v.filter(Boolean).flat().join(" ");
 	return [
 		"default-src 'self'",
-		`script-src ${list("'self'", a && ANALYTICS.script.join(" "))}`,
+		`script-src ${list("'self'", TURNSTILE, a && ANALYTICS.script.join(" "))}`,
+		`frame-src ${TURNSTILE}`,
 		"style-src 'self'",
 		`img-src ${list("'self'", "data:", img, a && ANALYTICS.img.join(" "))}`,
 		"font-src 'self'",
