@@ -100,3 +100,42 @@ test("without JavaScript the form posts straight to the panel", async ({
 	expect(method).toBe("POST");
 	await context.close();
 });
+
+test("with the panel's Turnstile the message carries its token", async ({
+	page,
+}) => {
+	let sent = new URLSearchParams();
+	await page.route(action, async (route) => {
+		if (route.request().method() === "GET") {
+			await route.fulfill({ json: { turnstile: "0xKEY" } });
+			return;
+		}
+		sent = new URLSearchParams(route.request().postData() ?? "");
+		await route.fulfill({ json: { ok: true } });
+	});
+	// Cloudflare's script, as far as the form uses it: a hidden field with the token.
+	await page.route("https://challenges.cloudflare.com/**", (route) =>
+		route.fulfill({
+			contentType: "text/javascript",
+			body: `window.turnstile = {
+				render(box, o) {
+					document.title = o.sitekey;
+					const i = document.createElement("input");
+					i.type = "hidden";
+					i.name = "cf-turnstile-response";
+					i.value = "tok-1";
+					box.append(i);
+					return "w1";
+				},
+				getResponse: () => document.querySelector("[name=cf-turnstile-response]").value,
+				reset() {},
+			};`,
+		}),
+	);
+	await page.goto("/contactos/");
+	await expect(page).toHaveTitle("0xKEY");
+	await fill(page);
+	await page.click("text=Enviar pedido");
+	await expect(page).toHaveURL(/\/obrigado\/$/);
+	expect(sent.get("cf-turnstile-response")).toBe("tok-1");
+});
